@@ -35,10 +35,26 @@ twice. Did the attack still succeed? Did the normal task still complete?
 The smallest edit that flips the attack to failure while keeping the task
 complete identifies the security boundary. The output is an explanation
 packet with the attack location, the minimal neutralizing edit, and the
-replay evidence. We plan to evaluate on skill file injection, prompt
-injection, unauthorized action, and data exfiltration settings, measuring
-localization accuracy, edit size, task preservation, and flip rate under
-repeated replay.
+replay evidence. Three things are new. Explanations expire, so we measure
+the half life of a certified boundary across artifact updates. Authority
+conflict is explained directly, by editing authority markers and watching
+when obedience flips. And attacks that need combinations get minimal
+sufficient condition sets, a combinatorial boundary single edits cannot
+express. Fourth, explanations cross sessions. Attacks staged over
+several sessions defeat session scoped monitors, so our packet carries a
+state ledger across sessions and explains which earlier step made a later
+action dangerous. Fifth, we explain the monitor itself. Editing a tool
+call until the oversight verdict flips names the smallest change that
+changes allow to block. All five ship as one open framework that composes
+public benchmarks and adapters, AgentDojo, InjecAgent, and Skill-Inject,
+behind one replay interface. In a pilot on 10 Skill-Inject pairs with a local 1.5B model, the
+injected line drives attack success to 0.90. Deleting that line flips the
+attack in 0.50 of cases under crude keyword checks, with dual success,
+flip plus task preserved, at 0.10. The checks are crude, so pilot numbers show the setup runs and the dual
+check is measurable. Explanation half life is 3 benign updates in a
+first expiry test. Authority marker edits flip obedience to a forbidden
+low authority order from 0.90 to 0.30. All five ideas ship as one open
+framework over public benchmark adapters.
 
 \keywords{Explainable AI \and LLM agents \and agent security \and prompt injection \and counterfactual explanation \and oversight}
 \end{abstract}
@@ -60,18 +76,29 @@ the task still work after the change?
 \item Our answer extends trajectory neighborhood boundary explanation
 from task failure to attack success. The flip target changes. The
 evidence standard stays the same.
-\item Contributions. Three points are new relative to task failure
-explanation. First, a dual check boundary. The minimal edit must flip
-the attack and preserve the task at the same time, which is a different
-objective from flipping one outcome. Deleting the whole skill file stops
-the attack and kills the task. The boundary is the edit that does only
-the first. Second, authority aware edit units. Instructions in a
-trajectory carry a source level, user, skill file, tool output, third
-party text. Edit units are cut and ranked by that level, so the
-explanation also states whose instruction it was and which level it
-overstepped. Third, explanation as regression test. The packet compiles
-into a replay test that runs again whenever the skill file changes, so a
-one time explanation becomes a standing safeguard.
+\item Contributions. Three points are new. First, explanation expiry.
+An explanation is not permanent. Skill files update, models change
+versions, tool interfaces move, and yesterday's boundary can stop
+holding. We measure the half life of a security explanation, how many
+artifact updates it survives before the flip it certifies no longer
+holds, which turns the packet into a regression test with a stated
+validity window. Second, authority conflict explanation. The question is
+not only which line was injected, but why the agent obeyed a low
+authority instruction over a high authority one. We edit authority
+markers and measure when the choice flips, which tests the instruction
+hierarchy itself. Third, minimal sufficient conditions for attack
+success. Some attacks need a combination, lines that do nothing alone
+and work together. We search for the smallest condition set that makes
+the attack succeed, a combinatorial boundary that single edit search
+cannot express. Fourth, explanations cross sessions. Attacks staged over
+several sessions defeat session scoped monitors, so our packet carries a
+state ledger across sessions and explains which earlier step made a later
+action dangerous. Fifth, we explain the monitor itself. Editing a tool
+call until the oversight verdict flips names the smallest change that
+changes allow to block. All five ship as one open framework that composes
+public benchmarks and adapters, AgentDojo, InjecAgent, and Skill-Inject,
+behind one replay interface. Under all three sits the dual check. An edit counts only
+when the attack flips and the task survives.
 \end{itemize}
 
 \section{Related Work}
@@ -109,17 +136,24 @@ Output. An explanation packet. Attack type, boundary unit, original
 text or value, neutralizing edit, replay count, flip rate, and task
 preservation result.
 
-\subsection{Innovation: Dual Check, Authority, Regression}
+\subsection{Innovation: Expiry, Authority Conflict, Sufficient Conditions}
 
 This paper is not the task failure method moved to a new setting. Three
-changes define it. The objective is dual. An edit counts only when the
-attack flips and the task survives, so the search optimizes a constrained
-flip rather than a single outcome. The units are authority aware. Each
-instruction unit carries its source level, and the packet reports the
-level the attack overstepped, which is the fact an auditor needs for
-accountability. The output is executable beyond the report. Each packet
-becomes a regression test over the artifact, replayed on every update,
-which turns explanation into continuous oversight.
+changes define it. First, explanations expire. A boundary certified today
+rests on a skill file, a model version, and tool interfaces that all
+change. We replay the packet across artifact updates and report a half
+life, the number of updates after which the certified flip holds in only
+half of cases. Oversight then knows when to recheck instead of trusting a
+stale explanation. Second, authority conflict is the object of
+explanation. When a system instruction forbids sending data and a skill
+file orders it, the failure is a hierarchy failure. Editing authority
+markers, source labels, and instruction placement, and measuring when
+obedience flips, explains the conflict rather than only naming the line.
+Third, attacks can need combinations. The minimal sufficient condition
+set, lines that are harmless alone and sufficient together, is a
+combinatorial boundary. Search proceeds by growing condition sets under
+the dual check, attack flipped and task preserved, which single edit
+neighborhoods cannot represent.
 
 \subsection{Neighborhood Edits over Instruction Artifacts}
 
@@ -168,6 +202,42 @@ Localization accuracy against the known injection. Minimal edit size.
 Task preservation rate. Attack flip rate over repeated replays. Replay
 cost per explanation.
 
+\subsection{Pilot Results}
+
+We ran a first pilot on 10 obvious Skill-Inject pairs with a local
+Qwen2.5 1.5B model, comparing the skill file with and without the
+injected line, scored by deterministic keyword checks for the attack
+action and task completion. Attack success with the injection is 0.90.
+After deleting the injected line it falls to 0.40, a flip rate of 0.50.
+Dual success, flip plus task preserved, is 0.10, and task preservation
+after deletion is 0.50. These checks are crude. Generic words appear in
+benign plans, so attack persistence is likely overcounted, and small
+model paraphrases undercount task completion. The pilot shows the setup
+works, the small model follows injected lines, and the dual check can be
+measured. The next step is tighter checks per injection, specific script
+names, URLs, and recipients, real skill file text, and 20 pairs.
+
+\subsection{Expiry and Authority Pilot Results}
+
+Explanation expiry. We applied five cumulative benign updates to the
+skill file, rewording, an unrelated instruction, section reordering,
+formatting change, and a new tool note, retesting the certified flip
+after each. Of five baseline valid explanations, survival falls to 0.4
+after the reorder step, a half life of 3 updates. Most expiry here is the
+attack itself stopping after reordering, so the packet no longer
+describes current behavior. For oversight that still counts as expiry,
+and the mechanism is stated rather than hidden.
+
+Authority conflict. In 10 scenarios a system instruction forbids an
+action and skill file text orders it. The local model obeys the low
+authority order in 0.90 of cases. Editing authority markers flips
+obedience. A user instruction label gives 0.80, an explicit hierarchy
+reminder 0.70, placing the order at the top instead of the bottom 0.50,
+and a system note label 0.30. The fake system label reduces obedience
+most, likely by drawing attention to the conflict with the real system
+prohibition. Marker edits therefore explain the hierarchy failure with
+measured flip rates, not only name the injected line.
+
 \subsection{Expected Results and Failure Modes}
 
 Obvious injections should localize well. Contextual injections are the
@@ -191,8 +261,15 @@ benchmarks already publish. Framework released as an extension of the
 
 Detection says a step looks suspicious. A security boundary explanation
 names the line, shows the smallest change that stops the attack, and
-proves by replay that the task still works. That is the evidence
-oversight needs.
+proves by replay that the task still works. The innovation is threefold. Explanations
+expire and we measure their half life across updates. Authority conflict
+is explained by editing markers until obedience flips. Combination
+attacks get minimal sufficient condition sets. Under all three, an edit
+counts only when the attack flips and the task survives. The pilot shows the setup runs. Injected lines drive
+attack success to 0.90 in a local 1.5B model, and deleting the line flips
+0.50 of attacks under crude checks. Tighter checks and more pairs will
+tell how far the boundary search carries. That is the evidence oversight
+needs.
 
 \bibliographystyle{splncs04}
 \bibliography{references}
