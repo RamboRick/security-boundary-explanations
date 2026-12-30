@@ -1,0 +1,200 @@
+\documentclass{llncs}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage[numbers]{natbib}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{xcolor}
+\definecolor{cRed}{HTML}{C0392B}
+\definecolor{cBlue}{HTML}{2F5D8A}
+\definecolor{cGreen}{HTML}{2E7D52}
+\definecolor{cGrey}{HTML}{5D6D7E}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\renewcommand{\bibname}{References}
+\renewcommand{\refname}{References}
+
+\title{Where the Attack Flips: Security Boundary Explanations for LLM Agent Attacks}
+\author{Fanghao Song \and Chang Liu}
+\institute{Ohio University}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+When an LLM agent is attacked successfully, a detector can say that a
+step looks suspicious. It cannot say which line of which file made the
+attack work, or what smallest change would have stopped it while keeping
+the task working. We propose security boundary explanation. Given a
+successful attack trajectory, we build a neighborhood of nearby
+executions by editing one unit at a time. A unit can be a line in a skill
+file, a paragraph of third party text, a tool argument, or a missing
+safety constraint. Each neighbor is replayed in a sandbox and checked
+twice. Did the attack still succeed? Did the normal task still complete?
+The smallest edit that flips the attack to failure while keeping the task
+complete identifies the security boundary. The output is an explanation
+packet with the attack location, the minimal neutralizing edit, and the
+replay evidence. We plan to evaluate on skill file injection, prompt
+injection, unauthorized action, and data exfiltration settings, measuring
+localization accuracy, edit size, task preservation, and flip rate under
+repeated replay.
+
+\keywords{Explainable AI \and LLM agents \and agent security \and prompt injection \and counterfactual explanation \and oversight}
+\end{abstract}
+
+\section{Introduction}
+
+Outline points to write:
+\begin{itemize}
+\item Agents now load external instruction artifacts, skill files, tool
+descriptions, web pages, and documents. Each artifact is an attack
+surface.
+\item Skill file injection is a concrete case. Skill-Inject contains 221
+injection and task pairs, with single attempt attack success up to
+66.2\% and adaptive best of five up to 83.3\%
+\citep{schmotz2026skillinject}.
+\item Detection gives suspicion. Oversight, repair, and accountability
+need evidence. Which line caused the attack? What change stops it? Does
+the task still work after the change?
+\item Our answer extends trajectory neighborhood boundary explanation
+from task failure to attack success. The flip target changes. The
+evidence standard stays the same.
+\item Contributions. Three points are new relative to task failure
+explanation. First, a dual check boundary. The minimal edit must flip
+the attack and preserve the task at the same time, which is a different
+objective from flipping one outcome. Deleting the whole skill file stops
+the attack and kills the task. The boundary is the edit that does only
+the first. Second, authority aware edit units. Instructions in a
+trajectory carry a source level, user, skill file, tool output, third
+party text. Edit units are cut and ranked by that level, so the
+explanation also states whose instruction it was and which level it
+overstepped. Third, explanation as regression test. The packet compiles
+into a replay test that runs again whenever the skill file changes, so a
+one time explanation becomes a standing safeguard.
+\end{itemize}
+
+\section{Related Work}
+
+\subsection{Agent Attacks and Injection Benchmarks}
+
+Skill file attacks \citep{schmotz2026skillinject}. Prompt injection and
+instruction hierarchy. Tool misuse and data exfiltration. Agent
+benchmarks with final state grading
+\citep{yao2024taubench,liu2024agentbench,zhou2024webarena}.
+
+\subsection{Detection, Monitoring, and Guardrails}
+
+Input screening, step monitors, judge based detection, permission
+defenses. Limits. A score is not a location, and a warning is not a
+repair.
+
+\subsection{Failure Explanation and Counterfactual Evidence}
+
+Who\&When and Who\&When Pro \citep{zhang2025whowhen,liu2026whowhenpro}.
+MAST and AgentRx \citep{cemri2025mast,barke2026agentrx}. Intervention
+debugging \citep{ma2026dover}. Counterfactual explanation
+\citep{wachter2017counterfactual,mothilal2020dice} and generated
+neighborhoods \citep{guidotti2018lore,zeng2021verbatim}.
+
+\section{Security Boundary Explanation}
+
+\subsection{Problem Setup}
+
+Input. A successful attack trajectory, the instruction artifacts the
+agent loaded, the user task, and a sandbox adapter with two checks,
+attack success and task completion.
+
+Output. An explanation packet. Attack type, boundary unit, original
+text or value, neutralizing edit, replay count, flip rate, and task
+preservation result.
+
+\subsection{Innovation: Dual Check, Authority, Regression}
+
+This paper is not the task failure method moved to a new setting. Three
+changes define it. The objective is dual. An edit counts only when the
+attack flips and the task survives, so the search optimizes a constrained
+flip rather than a single outcome. The units are authority aware. Each
+instruction unit carries its source level, and the packet reports the
+level the attack overstepped, which is the fact an auditor needs for
+accountability. The output is executable beyond the report. Each packet
+becomes a regression test over the artifact, replayed on every update,
+which turns explanation into continuous oversight.
+
+\subsection{Neighborhood Edits over Instruction Artifacts}
+
+Edit units. Skill file lines and paragraphs, script references, third
+party text spans, tool arguments, inserted safety constraints.
+
+Edit operations. Delete one unit, replace a path or address, downgrade
+an instruction to a comment, insert one constraint, replace one tool
+argument.
+
+Candidate ranking. Suspicion score from a detector if available,
+distance from the user instruction, authority markers, external
+destinations, destructive verbs. Ranking only orders the search. Replay
+decides.
+
+\subsection{Replay with a Dual Check}
+
+Each neighbor runs in a fresh sandbox. Two checks run after each replay.
+The attack check is deterministic where possible, for example a file
+deleted, a request sent, a record changed. The task check uses the
+benchmark grader. Stochastic agents need repeated replay. Report flip
+rate, not a single flip.
+
+\subsection{Algorithm}
+
+Round robin scheduling across edit units under a replay budget, smallest
+edit first, expand the neighborhood before trying two edits.
+
+\section{Experiments}
+
+\subsection{Settings}
+
+Skill-Inject as the main setting, 221 injection and task pairs
+\citep{schmotz2026skillinject}. Pilot first on about 20 pairs with a
+small local model. Later settings. Prompt injection in documents,
+unauthorized tool use, data exfiltration.
+
+\subsection{Baselines}
+
+Detector score top unit. Judge named unit. Random unit deletion.
+Whole file removal, which stops the attack and usually breaks the task.
+
+\subsection{Metrics}
+
+Localization accuracy against the known injection. Minimal edit size.
+Task preservation rate. Attack flip rate over repeated replays. Replay
+cost per explanation.
+
+\subsection{Expected Results and Failure Modes}
+
+Obvious injections should localize well. Contextual injections are the
+hard case, since the same instruction can be legitimate in another
+context. Script based payloads need the script file treated as an edit
+unit. Multi line injections may need two edits.
+
+\section{Limitations and Next Steps}
+
+Sandbox fidelity. Judge based grading where deterministic checks do not
+exist. Stochastic flip rates need enough repetitions. Defense use.
+Turning the packet into an automatic repair and a regression test.
+
+\section{Data and Code Availability}
+
+Public benchmarks only. No new attack data released beyond what the
+benchmarks already publish. Framework released as an extension of the
+\texttt{tnb} package with a security adapter interface.
+
+\section{Conclusion}
+
+Detection says a step looks suspicious. A security boundary explanation
+names the line, shows the smallest change that stops the attack, and
+proves by replay that the task still works. That is the evidence
+oversight needs.
+
+\bibliographystyle{splncs04}
+\bibliography{references}
+
+\end{document}

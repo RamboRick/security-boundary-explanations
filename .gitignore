@@ -1,0 +1,25 @@
+# Local third-party clones and data, never publish
+vendor/
+
+# Models and environments
+models/
+*.gguf
+.venv/
+venv/
+
+# Build and packaging artifacts
+*.pdf
+*.zip
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.synctex.gz
+
+# Python
+__pycache__/
+*.pyc
+
+# OS and editor
+.DS_Store
