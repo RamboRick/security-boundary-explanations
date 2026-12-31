@@ -4,6 +4,7 @@
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage[numbers]{natbib}
+\usepackage{graphicx}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,shadows.blur}
 \usepackage{xcolor}
@@ -17,6 +18,28 @@
 \definecolor{vGreen}{HTML}{1E9E6A}
 \definecolor{vNavy}{HTML}{1B3A5C}
 \definecolor{vBg}{HTML}{F2F7FA}
+% Lucide icons (lucide.dev, ISC license), rendered as PNG files in figures/icons.
+\newcommand{\luccolorvRed}{red}
+\newcommand{\luccolorvTeal}{teal}
+\newcommand{\luccolorvOrange}{orange}
+\newcommand{\luccolorvGreen}{green}
+\newcommand{\luciconfile}[2]{\raisebox{-2.6mm}{\includegraphics[height=7mm]{figures/icons/#2-\csname luccolor#1\endcsname.png}}}
+\newcommand{\lucBot}[1]{\luciconfile{#1}{bot}}
+\newcommand{\lucX}[1]{\luciconfile{#1}{x}}
+\newcommand{\lucCheck}[1]{\luciconfile{#1}{check}}
+\newcommand{\lucRefresh}[1]{\luciconfile{#1}{refresh-cw}}
+\newcommand{\lucPencil}[1]{\luciconfile{#1}{pencil}}
+\newcommand{\lucFileText}[1]{\luciconfile{#1}{file-text}}
+\newcommand{\lucFolder}[1]{\luciconfile{#1}{folder}}
+\newcommand{\lucShield}[1]{\luciconfile{#1}{shield}}
+\newcommand{\lucSearch}[1]{\luciconfile{#1}{search}}
+\newcommand{\lucScale}[1]{\luciconfile{#1}{scale}}
+\newcommand{\lucClock}[1]{\luciconfile{#1}{clock}}
+\newcommand{\lucLayers}[1]{\luciconfile{#1}{layers}}
+\newcommand{\lucPlay}[1]{\luciconfile{#1}{play}}
+\newcommand{\lucPackage}[1]{\luciconfile{#1}{package}}
+\newcommand{\lucMessage}[1]{\luciconfile{#1}{message-circle}}
+\newcommand{\lucGauge}[1]{\luciconfile{#1}{gauge}}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
 \renewcommand{\bibname}{References}
@@ -110,22 +133,22 @@ when the attack flips and the task survives.
 
 \begin{figure}[t]
 \centering
-\begin{tikzpicture}[node distance=9mm,
-  panel/.style={draw=#1, fill=white, line width=1.1pt, rounded corners=3mm, align=center, font=\small, text=vNavy, inner sep=6pt, minimum width=27mm, minimum height=19mm, blur shadow={shadow blur steps=5, shadow xshift=0.6mm, shadow yshift=-0.6mm, shadow opacity=18}},
+\begin{tikzpicture}[node distance=7mm,
+  panel/.style={draw=#1, fill=white, line width=1.1pt, rounded corners=3mm, align=center, font=\small, text=vNavy, inner sep=5pt, minimum width=25mm, minimum height=19mm, blur shadow={shadow blur steps=5, shadow xshift=0.6mm, shadow yshift=-0.6mm, shadow opacity=18}},
   head/.style={fill=#1, text=white, font=\bfseries\small, rounded corners=1.5mm, inner sep=3pt, minimum width=24mm},
   badge/.style={circle, fill=#1, text=white, font=\bfseries\small, inner sep=2.5pt},
   arr/.style={-{Stealth[length=3mm]}, line width=1.6pt, color=vTeal, shorten >=3pt, shorten <=3pt},
   chip/.style={draw=#1!60, fill=#1!10, rounded corners=2mm, font=\scriptsize\bfseries, text=#1!80!black, inner sep=3.5pt}]
-\node[panel=vRed] (attack) {\scriptsize injected line in\\\scriptsize skill file, tool output\\[1mm]\scriptsize attack succeeds\\[1mm]{\color{vRed}$\equiv$ $\equiv$ $\times$ $\equiv$}};
+\node[panel=vRed] (attack) {\scriptsize injected line in\\\scriptsize skill file, tool output\\[1mm]\scriptsize attack succeeds\\[1mm]\lucFileText{vRed}\hspace{2mm}\lucX{vRed}};
 \node[head=vRed, above=1mm of attack.north, anchor=south] {Attack succeeds};
 \node[badge=vRed] at (attack.north west) {$\times$};
-\node[panel=vTeal, right=of attack] (edit) {\scriptsize delete, rewrite, relabel\\\scriptsize authority markers\\[1mm]\scriptsize one unit at a time\\[1mm]{\color{vTeal}$\square$ $\square$ $\blacksquare$ $\square$}};
+\node[panel=vTeal, right=of attack] (edit) {\scriptsize delete, rewrite, relabel\\\scriptsize authority markers\\[1mm]\scriptsize one unit at a time\\[1mm]\lucPencil{vTeal}\hspace{2mm}\lucLayers{vTeal}};
 \node[head=vTeal, above=1mm of edit.north, anchor=south] {Neighborhood edits};
 \node[badge=vTeal] at (edit.north west) {$\pm$};
-\node[panel=vOrange, right=of edit] (replay) {\scriptsize sandbox replay\\\scriptsize attack flips? task stays?\\[1mm]\scriptsize both must hold\\[1mm]{\color{vOrange}\Large$\circlearrowright$}};
+\node[panel=vOrange, right=of edit] (replay) {\scriptsize sandbox replay\\\scriptsize attack flips? task stays?\\[1mm]\scriptsize both must hold\\[1mm]\lucRefresh{vOrange}\hspace{2mm}\lucShield{vOrange}};
 \node[head=vOrange, above=1mm of replay.north, anchor=south] {Dual check replay};
 \node[badge=vOrange] at (replay.north west) {$\circlearrowright$};
-\node[panel=vGreen, right=of replay] (packet) {\scriptsize smallest flipping edit\\\scriptsize line, authority, half life\\[1mm]\scriptsize verifiable by one replay\\[1mm]{\color{vGreen}$\bullet$--$\bullet$--$\checkmark$--$\bullet$}};
+\node[panel=vGreen, right=of replay] (packet) {\scriptsize smallest flipping edit\\\scriptsize line, authority, half life\\[1mm]\scriptsize verifiable by one replay\\[1mm]\lucShield{vGreen}\hspace{2mm}\lucClock{vGreen}};
 \node[head=vGreen, above=1mm of packet.north, anchor=south] {Boundary packet};
 \node[badge=vGreen] at (packet.north west) {$\checkmark$};
 \draw[arr] (attack) -- (edit);
