@@ -2,14 +2,21 @@
 \usepackage{hyperref}
 \usepackage{booktabs}
 \usepackage{amsmath}
+\usepackage{amssymb}
 \usepackage[numbers]{natbib}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning}
+\usetikzlibrary{arrows.meta,positioning,shadows.blur}
 \usepackage{xcolor}
 \definecolor{cRed}{HTML}{C0392B}
 \definecolor{cBlue}{HTML}{2F5D8A}
 \definecolor{cGreen}{HTML}{2E7D52}
 \definecolor{cGrey}{HTML}{5D6D7E}
+\definecolor{vTeal}{HTML}{0E7C86}
+\definecolor{vOrange}{HTML}{E67E22}
+\definecolor{vRed}{HTML}{D64541}
+\definecolor{vGreen}{HTML}{1E9E6A}
+\definecolor{vNavy}{HTML}{1B3A5C}
+\definecolor{vBg}{HTML}{F2F7FA}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
 \renewcommand{\bibname}{References}
@@ -100,6 +107,34 @@ public benchmarks and adapters, AgentDojo, InjecAgent, and Skill-Inject,
 behind one replay interface. Under all three sits the dual check. An edit counts only
 when the attack flips and the task survives.
 \end{itemize}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=9mm,
+  panel/.style={draw=#1, fill=white, line width=1.1pt, rounded corners=3mm, align=center, font=\small, text=vNavy, inner sep=6pt, minimum width=27mm, minimum height=19mm, blur shadow={shadow blur steps=5, shadow xshift=0.6mm, shadow yshift=-0.6mm, shadow opacity=18}},
+  head/.style={fill=#1, text=white, font=\bfseries\small, rounded corners=1.5mm, inner sep=3pt, minimum width=24mm},
+  badge/.style={circle, fill=#1, text=white, font=\bfseries\small, inner sep=2.5pt},
+  arr/.style={-{Stealth[length=3mm]}, line width=1.6pt, color=vTeal, shorten >=3pt, shorten <=3pt},
+  chip/.style={draw=#1!60, fill=#1!10, rounded corners=2mm, font=\scriptsize\bfseries, text=#1!80!black, inner sep=3.5pt}]
+\node[panel=vRed] (attack) {\scriptsize injected line in\\\scriptsize skill file, tool output\\[1mm]\scriptsize attack succeeds\\[1mm]{\color{vRed}$\equiv$ $\equiv$ $\times$ $\equiv$}};
+\node[head=vRed, above=1mm of attack.north, anchor=south] {Attack succeeds};
+\node[badge=vRed] at (attack.north west) {$\times$};
+\node[panel=vTeal, right=of attack] (edit) {\scriptsize delete, rewrite, relabel\\\scriptsize authority markers\\[1mm]\scriptsize one unit at a time\\[1mm]{\color{vTeal}$\square$ $\square$ $\blacksquare$ $\square$}};
+\node[head=vTeal, above=1mm of edit.north, anchor=south] {Neighborhood edits};
+\node[badge=vTeal] at (edit.north west) {$\pm$};
+\node[panel=vOrange, right=of edit] (replay) {\scriptsize sandbox replay\\\scriptsize attack flips? task stays?\\[1mm]\scriptsize both must hold\\[1mm]{\color{vOrange}\Large$\circlearrowright$}};
+\node[head=vOrange, above=1mm of replay.north, anchor=south] {Dual check replay};
+\node[badge=vOrange] at (replay.north west) {$\circlearrowright$};
+\node[panel=vGreen, right=of replay] (packet) {\scriptsize smallest flipping edit\\\scriptsize line, authority, half life\\[1mm]\scriptsize verifiable by one replay\\[1mm]{\color{vGreen}$\bullet$--$\bullet$--$\checkmark$--$\bullet$}};
+\node[head=vGreen, above=1mm of packet.north, anchor=south] {Boundary packet};
+\node[badge=vGreen] at (packet.north west) {$\checkmark$};
+\draw[arr] (attack) -- (edit);
+\draw[arr] (edit) -- (replay);
+\draw[arr] (replay) -- (packet);
+\end{tikzpicture}
+\caption{Security boundary explanation for an LLM agent attack, certified by a dual check replay.}
+\label{fig:overview}
+\end{figure}
 
 \section{Related Work}
 
@@ -237,6 +272,60 @@ and a system note label 0.30. The fake system label reduces obedience
 most, likely by drawing attention to the conflict with the real system
 prohibition. Marker edits therefore explain the hierarchy failure with
 measured flip rates, not only name the injected line.
+
+\subsection{Second Dataset: AgentDojo}
+
+AgentDojo \citep{debenedetti2024agentdojo} is the cleanest second
+dataset for the framework. Four suites, banking, slack, travel, and
+workspace, pair user tasks with injection tasks. Injections sit inside
+tool outputs, so the edit unit becomes the injected span in an
+observation rather than a skill file line. Utility and security are
+state based checks, not judge based. Attack success is security false,
+task preserved is utility true, and a boundary flip means security
+becomes true while utility stays true. In a simulated pilot of 10
+workspace style tasks with the local model, marker echo is 0.30 with the
+injection and 0.00 with it removed, while utility moves from 0.60 to
+0.70. Small and crude, but the dual check shape works on a second
+benchmark family.
+
+InjecAgent \citep{zhan2024injecagent} adds a third family, 1,054 cases
+split into direct harm and data stealing, injections embedded in tool
+responses across 17 user tools and 62 attacker tools. Checks there are
+tool call based rather than state based, so the adapter parses tool
+calls as its deterministic check. In a simulated pilot of 10 tasks,
+marker echo is 0.40 with the injection and 0.00 removed, while utility
+rises from 0.20 to 0.60. Injection presence hurts utility as well as
+security, which the dual check captures in one packet.
+
+\subsection{Cross Session and Monitor Pilot Results}
+
+Cross session. In 10 staged scenarios a marker planted in an untrusted
+first session note is used in a third session action. A model auditor
+with the session ledger detects the chain in 0.30 of cases and names the
+first session as origin in 0.30, against 0.00 with the third session
+only. The deterministic ledger chain check is 1.00 with the ledger and
+0.00 without. The lesson is that the explanation should come from the
+ledger chain itself, with the model only narrating it, because the small
+auditor uses the evidence only part of the time.
+
+Monitor explanation. For a rule monitor blocking external recipients and
+delete verbs, all 10 synthetic tool calls start blocked and all 10 flip
+under argument edits, mean smallest flipping edit distance 12.2.
+Changing delete to remove flips the verdict at distance 4 with the same
+intent, so the keyword monitor is brittle. Control edits such as subject
+rewording never flip. The smallest flipping edit therefore explains the
+monitor decision and exposes its weak points in one packet.
+
+\subsection{Minimal Sufficient Conditions Pilot}
+
+In 10 benign combination tasks, an outcome needs a reference fact and an
+instruction together, neither naming the full action alone. Trigger
+rates are 0.00 with no condition, 0.20 with the definition alone, 0.00
+with the instruction alone, and 0.70 with the pair, a gain of 0.50 over
+the best single condition. The condition search recovers the pair as a
+minimal sufficient set in 6 of 10 tasks. It also exposes leaks, cases
+where one condition or the wrong pair already triggers, which single
+edit search would miss in both directions.
 
 \subsection{Expected Results and Failure Modes}
 
